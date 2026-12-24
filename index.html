@@ -26,6 +26,11 @@
   .result-card { padding: 32px 16px; border-radius: 18px; margin: 18px 0; }
   .res-boy { background: #e3f2fd; color: #0d47a1; }
   .res-girl { background: #fce4ec; color: #880e4f; }
+  .board { margin-top: 24px; border-top: 1px solid #eee; padding-top: 18px; text-align: left; }
+  .bar-wrap { display: flex; height: 24px; border-radius: 12px; overflow: hidden; background: #eee; margin: 8px 0 16px; font-size: 12px; font-weight: bold; color: #fff; }
+  .bar-b { background: #42a5f5; display: flex; align-items: center; justify-content: center; transition: width 0.4s; }
+  .bar-g { background: #ec407a; display: flex; align-items: center; justify-content: center; transition: width 0.4s; }
+  .msg-card { background: #f9f9fb; padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; font-size: 13px; }
   .confetti { position: fixed; top: -10px; width: 10px; height: 10px; border-radius: 2px; z-index: 99; animation: fall linear forwards; }
   @keyframes pop { 0% { transform: scale(0.85); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
   @keyframes fall { to { transform: translateY(105vh) rotate(720deg); opacity: 0; } }
@@ -59,12 +64,21 @@
     <textarea id="user-msg" placeholder="축하 메시지를 남겨주세요" maxlength="150"></textarea>
     <button type="button" id="send-btn" class="send-btn">투표 및 메시지 등록하기</button>
   </div>
+  <div class="board">
+    <div style="font-size:14px; font-weight:bold;">📊 예측 투표 결과 (<span id="total-cnt">0</span>명 참여)</div>
+    <div class="bar-wrap">
+      <div id="bar-b" class="bar-b" style="width:50%;">왕자 50%</div>
+      <div id="bar-g" class="bar-g" style="width:50%;">공주 50%</div>
+    </div>
+    <div style="font-size:14px; font-weight:bold; margin-bottom:8px;">💌 도착한 축하 메시지</div>
+    <div id="msg-list"><div style="color:#999; font-size:13px;">불러오는 중...</div></div>
+  </div>
 </div>
 <script>
-
+  
   var BABY_NAME = "행복이";
-  var BABY_GENDER = "secret"; // 
-  var SCRIPT_URL = "https://script.google.com/macros/library/d/1mlX7X5gunXkoDdCVJ8W_vNkt8-JzqrS7DjfHdY45X1uMu2tQj7ukANz6/2";
+  var BABY_GENDER = "secret";  
+  var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbze1Z94oN6bTtgNprVVMwQYfjCbzJuXP1MmPCP8_pmugwefi6LEnltoUudpro3yyNQy/exec";
 
   var REVEAL_DATE = new Date("2026-12-27T17:00:00+09:00").getTime();
   var picked = "", isRevealed = false;
@@ -105,10 +119,38 @@
       alert(isRevealed ? "축하 메시지가 등록되었습니다!" : "투표와 축하 메시지가 등록되었습니다!");
       document.getElementById("user-name").value = ""; document.getElementById("user-msg").value = "";
       picked = ""; btnBoy.classList.remove("active"); btnGirl.classList.remove("active");
+      setTimeout(loadBoard, 800);
     })
     .catch(function() { alert("전송 실패! 인터넷 연결을 확인하세요."); })
     .finally(function() { sendBtn.disabled = false; sendBtn.innerText = isRevealed ? "축하 메시지 남기기" : "투표 및 메시지 등록하기"; });
   };
+
+  function loadBoard() {
+    if (SCRIPT_URL.indexOf("http") !== 0) return;
+    fetch(SCRIPT_URL).then(function(r) { return r.json(); }).then(function(rows) {
+      var boy = 0, girl = 0, listBox = document.getElementById("msg-list");
+      listBox.innerHTML = (!rows || !rows.length) ? "<div style='color:#999; font-size:13px;'>첫 번째 축하 메시지를 남겨주세요!</div>" : "";
+      if (rows) {
+        for (var i = rows.length - 1; i >= 0; i--) {
+          var item = rows[i];
+          if (item.vote === "왕자님") boy++;
+          if (item.vote === "공주님") girl++;
+          var badge = item.vote === "왕자님" ? " (💙왕자님 예측)" : (item.vote === "공주님" ? " (💖공주님 예측)" : " (🎉축하메시지)");
+          var card = document.createElement("div"); card.className = "msg-card";
+          var b = document.createElement("b"); b.innerText = item.name + badge;
+          var p = document.createElement("div"); p.style.marginTop = "4px"; p.innerText = item.message;
+          card.appendChild(b); card.appendChild(p); listBox.appendChild(card);
+        }
+      }
+      var total = boy + girl;
+      document.getElementById("total-cnt").innerText = total;
+      if (total > 0) {
+        var bp = Math.round((boy / total) * 100), gp = 100 - bp;
+        document.getElementById("bar-b").style.width = bp + "%"; document.getElementById("bar-b").innerText = bp > 15 ? ("왕자 " + bp + "%") : "";
+        document.getElementById("bar-g").style.width = gp + "%"; document.getElementById("bar-g").innerText = gp > 15 ? ("공주 " + gp + "%") : "";
+      }
+    }).catch(function() {});
+  }
 
   function tick() {
     var diff = REVEAL_DATE - Date.now();
@@ -126,6 +168,7 @@
     document.getElementById("countdown").innerText = (d > 0 ? d + "일 " : "") + (h < 10 ? "0" + h : h) + ":" + (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
   }
   var timer = setInterval(tick, 1000); tick();
+  setTimeout(loadBoard, 300);
 </script>
 </body>
 </html>
