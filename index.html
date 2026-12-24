@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>우리 아기 젠더리빌 👶</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      text-align: center;
+      background: linear-gradient(135deg, #fdfbfb 0%, #f3e7e9 100%);
+      margin: 0;
+      padding: 25px 15px;
+      color: #333;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      background: white;
+      padding: 32px 22px;
+      border-radius: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    }
+    h2 { margin-top: 0; font-size: 22px; }
+    .sub-text { color: #666; font-size: 14px; line-height: 1.5; margin-bottom: 20px; }
+    .timer-box {
+      background: #f8f9fa;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 22px;
+      border: 1px solid #eee;
+    }
+    .timer-label { font-size: 12px; color: #888; margin-bottom: 4px; font-weight: bold; }
+    #countdown { font-size: 24px; font-weight: 800; color: #222; letter-spacing: 1px; }
+    .vote-group { display: flex; gap: 10px; margin-bottom: 14px; }
+    .vote-btn {
+      flex: 1;
+      padding: 15px 10px;
+      border: 2px solid transparent;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .boy { background: #e3f2fd; color: #1565c0; }
+    .girl { background: #fce4ec; color: #c2185b; }
+    .boy.selected { border-color: #1565c0; background: #bbdefb; }
+    .girl.selected { border-color: #c2185b; background: #f8bbd0; }
+    input, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    textarea { resize: none; height: 75px; }
+    .submit-btn {
+      width: 100%;
+      padding: 15px;
+      background: #222;
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .submit-btn:disabled { background: #999; cursor: not-allowed; }
+    #reveal-section { display: none; animation: popIn 0.6s ease-out; }
+    .result-badge { padding: 35px 20px; border-radius: 20px; margin: 20px 0; }
+    .result-boy { background: linear-gradient(135deg, #e3f2fd, #bbdefb); color: #0d47a1; }
+    .result-girl { background: linear-gradient(135deg, #fce4ec, #f8bbd0); color: #880e4f; }
+    .gender-title { font-size: 32px; font-weight: 900; margin: 10px 0; }
+    .board-section { margin-top: 30px; border-top: 1px solid #eee; padding-top: 22px; text-align: left; }
+    .stats-bar {
+      display: flex;
+      height: 28px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #eee;
+      margin: 10px 0 20px;
+      font-size: 12px;
+      font-weight: bold;
+      color: white;
+    }
+    .bar-boy { background: #42a5f5; display: flex; align-items: center; justify-content: center; transition: width 0.5s; }
+    .bar-girl { background: #ec407a; display: flex; align-items: center; justify-content: center; transition: width 0.5s; }
+    .msg-item {
+      background: #f9f9fb;
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .msg-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 4px; }
+    .badge-boy { color: #1565c0; }
+    .badge-girl { color: #c2185b; }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="waiting-section">
+      <h2>🍼 <span class="baby-name">튼튼이</span>의 성별은?</h2>
+      <p class="sub-text">2026년 12월 27일 오후 5시에 자동 공개됩니다!<br>성별을 예측하고 축하 메시지를 남겨주세요 💕</p>
+      
+      <div class="timer-box">
+        <div class="timer-label">성별 공개까지 남은 시간</div>
+        <div id="countdown">계산 중...</div>
+      </div>
+
+      <div class="vote-group">
+        <button type="button" id="btn-boy" class="vote-btn boy" onclick="selectVote('왕자님')">💙 왕자님</button>
+        <button type="button" id="btn-girl" class="vote-btn girl" onclick="selectVote('공주님')">💖 공주님</button>
+      </div>
+
+      <input type="text" id="guest-name" placeholder="이름 또는 닉네임을 입력하세요" maxlength="15">
+      <textarea id="guest-msg" placeholder="아기에게 축하 메시지를 남겨주세요! (선택)" maxlength="150"></textarea>
+      <button type="button" id="submit-btn" class="submit-btn" onclick="submitVote()">투표 및 메시지 등록하기</button>
+    </div>
+
+    <div id="reveal-section">
+      <h2>🎉 드디어 공개합니다! 🎉</h2>
+      <div id="result-card" class="result-badge">
+        <div style="font-size: 16px; font-weight: bold;">우리 <span class="baby-name">튼튼이</span>는</div>
+        <div id="gender-text" class="gender-title"></div>
+        <div style="font-size: 15px;">입니다! 👶✨</div>
+      </div>
+      <p class="sub-text">함께 기다려주시고 축하해 주셔서 감사합니다 🥰</p>
+    </div>
+
+    <div class="board-section">
+      <div style="font-size: 14px; font-weight: bold;">📊 실시간 예측 투표 현황 (<span id="total-count">0</span>명 참여)</div>
+      <div class="stats-bar">
+        <div id="bar-boy" class="bar-boy" style="width: 50%;">왕자 50%</div>
+        <div id="bar-girl" class="bar-girl" style="width: 50%;">공주 50%</div>
+      </div>
+
+      <div style="font-size: 14px; font-weight: bold; margin-bottom: 10px;">💌 도착한 축하 메시지</div>
+      <div id="message-list">
+        <div style="color: #999; font-size: 13px; text-align: center; padding: 15px;">불러오는 중...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // ▼ 여기 3줄만 본인의 정보에 맞게 수정하세요!
+    // ========================================================
+    const BABY_NAME = "행복이";        // 아기 태명
+    const BABY_GENDER = "girl";       // 왕자님이면 "boy", 공주님이면 "girl"
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxpLs8UsZbL9n5sRqi-hsngbreZ65IOKC_BIFYL3WkUxdqTszNybJ5ctndEx9Sbo3dr/exec";
+    // ========================================================
+
+    const REVEAL_TIME = new Date("2026-12-24T13:25:00+09:00").getTime();
+    document.querySelectorAll('.baby-name').forEach(function(el) {
+      el.innerText = BABY_NAME;
+    });
+
+    var selectedChoice = "";
+
+    function selectVote(choice) {
+      selectedChoice = choice;
+      document.getElementById('btn-boy').classList.remove('selected');
+      document.getElementById('btn-girl').classList.remove('selected');
+      if (choice === '왕자님') document.getElementById('btn-boy').classList.add('selected');
+      if (choice === '공주님') document.getElementById('btn-girl').classList.add('selected');
+    }
+
+    function submitVote() {
+      var name = document.getElementById('guest-name').value.trim();
+      var message = document.getElementById('guest-msg').value.trim();
+
+      if (!selectedChoice) {
+        alert("왕자님과 공주님 중 하나를 선택해 주세요!");
+        return;
+      }
+      if (!name) {
+        alert("이름을 입력해 주세요!");
+        return;
+      }
+      if (!GOOGLE_SCRIPT_URL.startsWith("http")) {
+        alert("구글 웹 앱 URL이 입력되지 않았습니다.");
+        return;
+      }
+
+      var btn = document.getElementById('submit-btn');
+      btn.disabled = true;
+      btn.innerText = "등록 중입니다...";
+
+      fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          name: name,
+          vote: selectedChoice,
+          message: message || "축하해요! 💕"
+        })
+      })
+      .then(function(res) { return res.json(); })
+      .then(function() {
+        alert("투표와 축하 메시지가 등록되었습니다!");
+        document.getElementById('guest-name').value = "";
+        document.getElementById('guest-msg').value = "";
+        loadData();
+      })
+      .catch(function(err) {
+        alert("등록 중 오류가 발생했습니다. URL과 배포 권한을 확인해 주세요.");
+      })
+      .finally(function() {
+        btn.disabled = false;
+        btn.innerText = "투표 및 메시지 등록하기";
+      });
+    }
+
+    function loadData() {
+      if (!GOOGLE_SCRIPT_URL.startsWith("http")) return;
+      fetch(GOOGLE_SCRIPT_URL)
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          var boyCount = 0;
+          var girlCount = 0;
+          var listEl = document.getElementById('message-list');
+          listEl.innerHTML = "";
+
+          if (data.length === 0) {
+            listEl.innerHTML = '<div style="color:#999; font-size:13px; text-align:center; padding:15px;">첫 번째 축하 메시지를 남겨주세요!</div>';
+          }
+
+          data.slice().reverse().forEach(function(item) {
+            if (item.vote === "왕자님") boyCount++;
+            if (item.vote === "공주님") girlCount++;
+
+            var badgeClass = item.vote === "왕자님" ? "badge-boy" : "badge-girl";
+            var icon = item.vote === "왕자님" ? "💙" : "💖";
+            
+            var div = document.createElement('div');
+            div.className = 'msg-item';
+            div.innerHTML =
+              '<div class="msg-header">' +
+                '<span>' + escapeHtml(item.name) + '</span>' +
+                '<span class="' + badgeClass + '">' + icon + ' ' + escapeHtml(item.vote) + '</span>' +
+              '</div>' +
+              '<div style="color:#444;">' + escapeHtml(item.message) + '</div>';
+            listEl.appendChild(div);
+          });
+
+          var total = boyCount + girlCount;
+          document.getElementById('total-count').innerText = total;
+          if (total > 0) {
+            var boyPct = Math.round((boyCount / total) * 100);
+            var girlPct = 100 - boyPct;
+            document.getElementById('bar-boy').style.width = boyPct + "%";
+            document.getElementById('bar-boy').innerText = boyPct > 15 ? ("왕자 " + boyPct + "%") : "";
+            document.getElementById('bar-girl').style.width = girlPct + "%";
+            document.getElementById('bar-girl').innerText = girlPct > 15 ? ("공주 " + girlPct + "%") : "";
+          }
+        })
+        .catch(function(e) {
+          console.error(e);
+        });
